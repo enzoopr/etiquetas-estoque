@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Etiquetas de estoque · 10 × 5 cm</title>
+<title>Etiquetas de estoque · Prateleiras e bins</title>
 <style>
 *{box-sizing:border-box}
 :root{font-family:"Segoe UI",Arial,sans-serif;color:#17212b;background:#f3f6f8;color-scheme:light}
@@ -31,23 +31,40 @@ button:disabled{opacity:.5;cursor:default}
 .text-side{min-width:0;min-height:0;padding:3mm;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
 .label-text{display:block;width:100%;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700;line-height:1.12;font-size:28px;font-family:Arial,sans-serif}
 .empty{color:#657580;text-align:center;padding:24px}
-@page{size:100mm 50mm;margin:0}
+select{width:100%;padding:10px;border:1px solid #cbd5dc;border-radius:8px;font:inherit;background:white}
+.print-sheet{flex:none;width:100mm;height:50mm}
+body[data-format="bin"] .print-sheet{width:180mm;height:270mm;display:grid;grid-template-columns:repeat(6,30mm);grid-template-rows:repeat(9,30mm);align-content:start}
+body[data-format="bin"] .label-card{width:30mm;height:30mm;grid-template-columns:minmax(0,1fr);grid-template-rows:23mm minmax(0,1fr);border:.15mm solid #aaa}
+body[data-format="bin"] .qr-side{padding:0;border:0}
+body[data-format="bin"] .qr-code{width:23mm;height:23mm}
+body[data-format="bin"] .text-side{padding:0 .6mm .4mm}
+body[data-format="bin"] #labels{align-items:flex-start}
+body[data-format="bin"] .preview-scroll{background:#e7edf1;padding:12px}
+
 @media print{
  :root,body{background:white}
- html,body{margin:0;padding:0;width:100mm}
+ html,body{margin:0;padding:0;width:auto}
  .app{max-width:none;margin:0}
  .screen-only{display:none!important}
- .preview-scroll{overflow:visible}
+ .preview-scroll,body[data-format="bin"] .preview-scroll{overflow:visible;background:white;padding:0}
  #labels{display:block}
- .label-card{margin:0;width:100mm;height:50mm;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always}
- .label-card:last-child{break-after:auto;page-break-after:auto}
+ .label-card{margin:0;break-inside:avoid;page-break-inside:avoid}
+ .print-sheet{margin:0 auto;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+ .print-sheet:last-child{break-after:auto;page-break-after:auto}
 }
 </style>
+<style id="pageSize">@page{size:100mm 50mm;margin:0}</style>
 </head>
-<body>
+<body data-format="shelf">
 <main class="app">
-<header class="screen-only"><h1>Gerador de etiquetas</h1><p class="intro">QR Code e texto em duas metades de uma etiqueta de 10 × 5 cm.</p></header>
+<header class="screen-only"><h1>Gerador de etiquetas</h1><p class="intro">Etiquetas com QR Code e endereço para prateleiras e caixinhas bin.</p></header>
 <section class="panel screen-only">
+<label for="labelFormat">Formato da etiqueta</label>
+<select id="labelFormat">
+<option value="shelf">Prateleira: 10 × 5 cm, uma etiqueta por página</option>
+<option value="bin">Caixinha bin: 3 × 3 cm, várias etiquetas em folha A4</option>
+</select>
+<p class="hint" id="formatHint">QR Code à esquerda e texto à direita.</p>
 <label for="csvFile">Carregar CSV ou planilha Excel</label>
 <input id="csvFile" type="file" accept=".csv,.xlsx,.xls">
 <p class="hint">Usamos a primeira aba e a coluna “texto”, “etiqueta”, “descrição”, “local” ou “endereço”. Sem cabeçalho reconhecido, usamos a primeira coluna. Cada registro gera uma etiqueta.</p>
@@ -58,10 +75,10 @@ button:disabled{opacity:.5;cursor:default}
 <div class="font-control" style="margin-top:18px">
 <label for="fontSize">Tamanho do texto: <output id="fontSizeValue" for="fontSize">36 pt</output></label>
 <input id="fontSize" type="range" min="12" max="96" step="1" value="36" style="width:100%" aria-describedby="fontSizeHint">
-<p class="hint" id="fontSizeHint">Arraste para aumentar ou diminuir o texto de todas as etiquetas, inclusive na impressão. Textos longos são reduzidos apenas se necessário para caber na metade direita.</p>
+<p class="hint" id="fontSizeHint">Arraste para aumentar ou diminuir o texto de todas as etiquetas, inclusive na impressão. Textos longos são reduzidos apenas se necessário para caber no espaço reservado ao endereço.</p>
 </div>
 <div class="actions"><button class="primary" id="printButton" type="button" disabled>Imprimir etiquetas 10 × 5 cm</button><button class="secondary" id="clearButton" type="button">Limpar</button></div>
-<p class="hint">Para imprimir ou salvar em PDF: escala 100% / tamanho real, papel 100 × 50 mm, margens nenhuma e cabeçalhos e rodapés desativados. Cada etiqueta ocupa uma página.</p>
+<p class="hint" id="printHint">Para imprimir ou salvar em PDF: escala 100% / tamanho real, papel 100 × 50 mm, margens nenhuma e cabeçalhos e rodapés desativados. Cada etiqueta ocupa uma página.</p>
 <div id="status" role="status" aria-live="polite"></div>
 </section>
 <div class="preview-title screen-only"><h2>Prévia das etiquetas</h2><span id="count">0 etiquetas</span></div>
@@ -104,6 +121,8 @@ const count=document.getElementById('count'),printButton=document.getElementById
 const fontSize=document.getElementById('fontSize'),fontSizeValue=document.getElementById('fontSizeValue');
 try{const saved=Number(localStorage.getItem('etiquetas-font-size'));if(saved>=12&&saved<=96)fontSize.value=String(saved)}catch{}
 fontSizeValue.textContent=fontSize.value+' pt';
+const labelFormat=document.getElementById('labelFormat');
+let currentValues=[];
 let ready=false,importVersion=0;
 const normalize=x=>String(x??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function readRows(rows){
@@ -159,19 +178,23 @@ function fitTexts(){
  });
 }
 function render(values){
+ currentValues=values;
  ready=false;printButton.disabled=true;status.textContent='';labels.replaceChildren();
- count.textContent=values.length+' etiqueta'+(values.length===1?'':'s');
+ const perSheet=labelFormat.value==='bin'?54:1;
+ count.textContent=values.length+' etiqueta'+(values.length===1?'':'s')+(values.length?' em '+Math.ceil(values.length/perSheet)+' página(s)':'');
  if(!values.length){const empty=document.createElement('p');empty.className='empty screen-only';empty.textContent='Digite um texto ou importe uma planilha para começar.';labels.append(empty);return}
  if(!window.QRCode){status.textContent='Não foi possível carregar o gerador de QR Code. Reabra o arquivo.';return}
  const fragment=document.createDocumentFragment();
  try{
+  let sheet;
   values.forEach((value,index)=>{
+   if(index%perSheet===0){sheet=document.createElement('div');sheet.className='print-sheet';fragment.append(sheet)}
    const card=document.createElement('section');card.className='label-card';card.setAttribute('aria-label','Etiqueta '+(index+1));
    const left=document.createElement('div');left.className='qr-side';
    try{left.append(makeQR(value))}catch(e){throw Error('O texto da etiqueta '+(index+1)+' é longo demais para o QR Code. Reduza o conteúdo.')}
    const right=document.createElement('div');right.className='text-side';
    const span=document.createElement('span');span.className='label-text';span.textContent=value;
-   right.append(span);card.append(left,right);fragment.append(card);
+   right.append(span);card.append(left,right);sheet.append(card);
   });
   labels.append(fragment);fitTexts();ready=true;printButton.disabled=false;
  }catch(e){status.textContent=e.message;labels.replaceChildren()}
@@ -207,8 +230,21 @@ document.getElementById('clearButton').addEventListener('click',()=>{importVersi
 printButton.addEventListener('click',()=>{if(ready){fitTexts();window.print()}});
 fontSize.addEventListener('input',()=>{
  fontSizeValue.textContent=fontSize.value+' pt';
- try{localStorage.setItem('etiquetas-font-size',fontSize.value)}catch{}
+ try{localStorage.setItem(labelFormat.value==='bin'?'etiquetas-font-size-bin':'etiquetas-font-size',fontSize.value)}catch{}
  fitTexts();
+});
+labelFormat.addEventListener('change',()=>{
+ const bin=labelFormat.value==='bin';
+ document.body.dataset.format=labelFormat.value;
+ document.getElementById('pageSize').textContent=bin?'@page{size:A4 portrait;margin:10mm}':'@page{size:100mm 50mm;margin:0}';
+ fontSize.min=bin?'5':'12';fontSize.max=bin?'16':'96';
+ let saved=bin?8:36;
+ try{const stored=Number(localStorage.getItem(bin?'etiquetas-font-size-bin':'etiquetas-font-size'));if(stored>=Number(fontSize.min)&&stored<=Number(fontSize.max))saved=stored}catch{}
+ fontSize.value=String(saved);fontSizeValue.textContent=fontSize.value+' pt';
+ printButton.textContent=bin?'Imprimir etiquetas bin em A4':'Imprimir etiquetas 10 × 5 cm';
+ document.getElementById('formatHint').textContent=bin?'Etiqueta completa de 3 × 3 cm: QR Code acima e endereço escrito abaixo. Até 54 etiquetas por folha A4, com contornos para recorte. Faça uma impressão de teste e confira a leitura do QR na caixinha antes de imprimir o lote.':'QR Code à esquerda e texto à direita.';
+ document.getElementById('printHint').textContent=bin?'Para imprimir ou salvar em PDF: papel A4 em retrato, escala 100% / tamanho real e margens de 10 mm. Desative cabeçalhos e rodapés. Recorte pelos contornos das etiquetas.':'Para imprimir ou salvar em PDF: escala 100% / tamanho real, papel 100 × 50 mm, margens nenhuma e cabeçalhos e rodapés desativados. Cada etiqueta ocupa uma página.';
+ render(currentValues);
 });
 window.addEventListener('beforeprint',fitTexts);
 render([]);
