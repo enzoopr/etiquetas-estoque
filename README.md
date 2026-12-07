@@ -1,13 +1,16 @@
 # Etiquetas de estoque
 
 Gera etiquetas para prateleiras e caixinhas bin:
-- Prateleira: 10 x 5 cm, QR Code à esquerda e texto à direita, uma etiqueta por página.
-- Caixinha bin: 3 x 3 cm, QR Code acima e endereço abaixo, até 54 etiquetas por folha A4, com contornos de recorte.
+- Prateleira: 10 x 5 cm, QR Code à esquerda e texto à direita na faixa central de 80 mm. Margens laterais livres de 10 mm para dobra.
+- Caixinha bin: três etiquetas de 30 x 50 mm por adesivo de 100 x 50 mm. QR de 23 mm na área superior de 3 x 3 cm, endereço abaixo e trecho final ampliado. O texto pode ultrapassar a área superior de 3 x 3 cm.
 
 - Uma etiqueta por linha digitada.
+- Setas para cima nas etiquetas maiores: seleção manual por etiqueta como padrão.
+- Modo automático opcional: interpreta A3, A4 etc. ou "Nível 3" como nível; use somente após confirmar o padrão do endereço.
+- O conteúdo integral do endereço é preservado no QR Code, incluindo acentos e zeros.
 - Importação de CSV, XLSX e XLS (primeira aba).
 - Download de modelo Excel.
-- Tamanho do texto ajustável: 12 a 96 pt nas prateleiras e 5 a 16 pt nos bins, com redução automática para caber.
+- Tamanho do texto ajustável: 12 a 96 pt nas prateleiras e 8 a 64 pt no trecho final dos bins, com redução automática para caber.
 - Impressão ou PDF conforme o formato escolhido.
 - Arquivos importados são processados no navegador.
 
@@ -27,6 +30,6 @@ Depois de publicar, gere um domínio público nas configurações do serviço.
 ## Impressão
 
 Prateleiras: papel 100 x 50 mm, escala 100%, sem margens.
-Bins: papel A4 retrato, escala 100%, margens de 10 mm. Cada folha leva até 54 etiquetas (6 colunas e 9 linhas).
+Bins: papel 100 x 50 mm, escala 100%, sem margens. Cada adesivo leva até 3 etiquetas (uma linha de três colunas), com margens externas de 5 mm e contornos para recorte.
 Desative cabeçalhos e rodapés nos dois formatos.
 Faça uma impressão de teste dos bins e confira a leitura do QR Code na caixinha antes de imprimir o lote.
